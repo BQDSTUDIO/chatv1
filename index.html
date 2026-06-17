@@ -3,20 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Twitch Chat Bubbles (Vercel)</title>
-<script src="https://unpkg.com/tmi.js@1.8.5/dist/tmi.min.js"></script>
+<title>Twitch Chat Bubbles</title>
 <style>
-body{margin:0;background:#111;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
-.topbar{position:fixed;top:20px;left:20px;z-index:100}
-input,button{padding:10px;border:none;border-radius:10px}
-button{background:#9146FF;color:white;cursor:pointer}
-#chat-area{position:absolute;width:100%;height:100%}
-.bubble{position:absolute;left:50%;transform:translateX(-50%);background:#9146FF;padding:15px 20px;border-radius:25px;max-width:500px;animation:floatUp 10s linear forwards}
-.username{font-weight:bold;margin-bottom:5px}
-@keyframes floatUp{
-from{bottom:-100px;opacity:1}
-to{bottom:110%;opacity:0}
-}
+body{margin:0;background:#111;color:white;font-family:Arial,sans-serif;overflow:hidden;}
+.topbar{position:fixed;top:20px;left:20px;z-index:100;}
+input{padding:10px;border:none;border-radius:10px;}
+button{padding:10px 15px;border:none;border-radius:10px;background:#9146FF;color:white;cursor:pointer;}
+#chat-area{position:absolute;width:100%;height:100%;}
+.bubble{position:absolute;left:50%;transform:translateX(-50%);background:#9146FF;padding:15px 20px;border-radius:25px;max-width:500px;animation:floatUp 10s linear forwards;box-shadow:0 0 20px rgba(145,70,255,.5);}
+.username{font-weight:bold;margin-bottom:5px;}
+@keyframes floatUp{from{bottom:-100px;opacity:1;}to{bottom:110%;opacity:0;}}
 </style>
 </head>
 <body>
@@ -25,38 +21,21 @@ to{bottom:110%;opacity:0}
 <button onclick="connectChannel()">Verbinden</button>
 </div>
 <div id="chat-area"></div>
-
+<script src="/socket.io/socket.io.js"></script>
 <script>
-let client;
-
-async function connectChannel(){
- const channel=document.getElementById("channel").value.trim();
- if(!channel) return;
-
- if(client){
-   try{ await client.disconnect(); }catch(e){}
- }
-
- client=new tmi.Client({
-   channels:[channel]
- });
-
- await client.connect();
-
- client.on("message",(channel,tags,message,self)=>{
-   if(self) return;
-
-   const bubble=document.createElement("div");
-   bubble.className="bubble";
-   bubble.innerHTML=`
-      <div class="username">${tags["display-name"]||tags.username}</div>
-      <div>${message}</div>
-   `;
-
-   document.getElementById("chat-area").appendChild(bubble);
-   setTimeout(()=>bubble.remove(),10000);
- });
+const socket = io();
+function connectChannel(){
+  const channel=document.getElementById("channel").value.trim();
+  socket.emit("join-channel", channel);
 }
+socket.on("chat-message", data => {
+  const bubble=document.createElement("div");
+  bubble.className="bubble";
+  bubble.innerHTML=`<div class="username">${data.user}</div><div>${data.message}</div>`;
+  bubble.style.bottom="-100px";
+  document.getElementById("chat-area").appendChild(bubble);
+  setTimeout(()=>bubble.remove(),10000);
+});
 </script>
 </body>
 </html>
